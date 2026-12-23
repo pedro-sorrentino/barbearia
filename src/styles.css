@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@theme inline { --color-primary: var(--p); --color-secondary: var(--s); }
+:root { --p: #c8102e; --s: #0b3d91; }
+body { @apply bg-neutral-100 text-neutral-900 antialiased; font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+.dark body { @apply bg-black text-neutral-100; color-scheme: dark; }
+.pole { background: repeating-linear-gradient(-45deg, var(--p) 0 12px, #fff 12px 20px, var(--s) 20px 32px, #fff 32px 40px); }
+@media print { body { background: #fff; color: #000; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
