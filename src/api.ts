@@ -77,6 +77,8 @@ export async function saveRow(table: string, row: any, id?: any) {
   return data[0];
 }
 export const rpc = async <T = any>(name: string, p: unknown): Promise<T> => http(`/rest/v1/rpc/${name}`, json({ p }), await token());
+/** Chamada da página pública (sem login). */
+export const publicRpc = async <T = any>(name: string, p: unknown): Promise<T> => http(`/rest/v1/rpc/${name}`, json({ p }));
 export const usersFn = async (body: unknown) => http('/functions/v1/users', json(body), await token());
 
 export async function upload(file: File): Promise<string> {

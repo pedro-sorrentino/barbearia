@@ -18,6 +18,8 @@ Faça num computador. Tempo estimado: 30 a 40 minutos.
    - **Publishable key** (`sb_publishable_...`) ou a chave **anon**.
    Nunca use a chave **secret** / **service_role**.
 
+**Agendamento pelo cliente:** depois do `schema.sql`, rode também `supabase/002_agendamento_online.sql` no SQL Editor (uma vez). O link é o endereço do app terminado em `#agendar`.
+
 ## Parte 2: GitHub (código e publicação)
 1. Crie a conta em https://github.com. Clique em **+** > **New repository**, nome `barbearia`, **Public** (o GitHub Pages grátis exige), **Create repository**.
 2. Descompacte o zip. No repositório: **uploading an existing file**, arraste tudo de dentro da pasta `barbearia` e clique em **Commit changes**.

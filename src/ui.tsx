@@ -2,7 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { METHODS, brl, cents } from './lib';
 
 export type Profile = { id: string; name: string; email: string; is_admin: boolean; active: boolean; must_change_password: boolean; permissions: string[] };
-export type Settings = { name: string; logo_url: string | null; primary_color: string; secondary_color: string; theme: string };
+export type Settings = { name: string; logo_url: string | null; primary_color: string; secondary_color: string; theme: string;
+  booking_enabled?: boolean; open_time?: string; close_time?: string; break_start?: string | null; break_end?: string | null; open_days?: number[]; slot_minutes?: number };
 export const App = createContext<{ me: Profile; settings: Settings; reload: () => Promise<void>; can: (p: string) => boolean }>(null!);
 export const useApp = () => useContext(App);
 

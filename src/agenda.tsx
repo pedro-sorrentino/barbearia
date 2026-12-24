@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { list, rpc, saveRow } from './api';
 import { addDays, brl, cents, day, range, time, weekStart, WEEKDAYS } from './lib';
 import { Alert, Btn, Card, Empty, Field, Modal, Pay, Payments, inputCls, paymentsBody, paymentsOk, useAction, useApp, useLoad } from './ui';
@@ -19,6 +19,13 @@ export function Agenda() {
     return { barbers, services };
   }, []);
   const appts = useLoad(() => rpc<any[]>('agenda', range(start, end)), [start, end]);
+  // busca agendamentos novos (inclusive os feitos pelo link) ao voltar ao app e a cada minuto
+  useEffect(() => {
+    const refresh = () => { if (!document.hidden) appts.reload(); };
+    const timer = setInterval(refresh, 60_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, []);
   const items = (appts.data ?? []).filter((a) => !barber || a.barber_id === barber);
   const barbers = (base.data?.barbers ?? []).filter((b) => b.active);
   const done = () => { setOpen(null); appts.reload(); };
@@ -28,7 +35,7 @@ export function Agenda() {
       <Card className={`border-l-4 ${a.status === 'concluido' ? 'border-green-600' : closed(a.status) ? 'border-neutral-400 opacity-60' : 'border-primary'}`}>
         <div className="flex justify-between font-semibold"><span>{time(a.starts_at)}–{time(a.ends_at)} · {a.client}</span><span>{brl(Number(a.total))}</span></div>
         <div className="text-sm opacity-70">{a.barber} · {a.items?.map((i: any) => i.name).join(', ')}</div>
-        <div className="text-sm font-medium text-secondary dark:text-blue-300">{STATUS[a.status]}{a.walk_in && ' · encaixe'}</div>
+        <div className="text-sm font-medium text-secondary dark:text-blue-300">{STATUS[a.status]}{a.walk_in && ' · encaixe'}{a.online && ` · pelo link (${a.created_name})`}</div>
       </Card>
     </button>
   );
@@ -93,6 +100,7 @@ function Detail({ a, onClose, edit, finish }: { a: any; onClose: () => void; edi
       <Card>
         <p>{new Date(a.starts_at).toLocaleDateString('pt-BR')} · {time(a.starts_at)}–{time(a.ends_at)} · {a.barber}</p>
         <p>{a.phone}</p>
+        {a.online && <p className="text-sm">Marcado pelo link. Nome informado: {a.created_name}</p>}
         {a.items?.map((i: any, n: number) => <p key={n} className="flex justify-between"><span>{i.name}</span><span>{brl(Number(i.price))}</span></p>)}
         <p className="mt-2 flex justify-between font-bold"><span>{STATUS[a.status]}</span><span>{brl(Number(a.total))}</span></p>
       </Card>

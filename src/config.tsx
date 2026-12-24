@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { latest, list, saveRow, upload, usersFn } from './api';
+import { WEEKDAYS } from './lib';
 import { Alert, Btn, Card, Field, Modal, Profile, inputCls, useAction, useApp, useLoad } from './ui';
 
 export const PERMS: Record<string, string> = {
@@ -88,6 +89,21 @@ export function Personalizar() {
         <Field label="Cor secundária"><input type="color" className={inputCls} value={v.secondary_color} onChange={(e) => setV({ ...v, secondary_color: e.target.value })} /></Field>
       </div>
       <Field label="Tema"><select className={inputCls} value={v.theme} onChange={(e) => setV({ ...v, theme: e.target.value })}><option value="claro">Claro</option><option value="escuro">Escuro</option></select></Field>
+      {v.open_days && <>
+        <h3 className="pt-2 font-bold">Agendamento pelo cliente</h3>
+        <label className="flex items-center gap-2 min-h-10"><input type="checkbox" className="size-5" checked={!!v.booking_enabled} onChange={(e) => setV({ ...v, booking_enabled: e.target.checked })} />Aceitar agendamentos pelo link</label>
+        <div className="grid grid-cols-2 gap-2">
+          {([['open_time', 'Abre às'], ['close_time', 'Fecha às'], ['break_start', 'Início do intervalo'], ['break_end', 'Fim do intervalo']] as const).map(([k, l]) =>
+            <Field key={k} label={l}><input type="time" className={inputCls} value={(v[k] ?? '').slice(0, 5)} onChange={(e) => setV({ ...v, [k]: e.target.value || (k.startsWith('break') ? null : v[k]) })} /></Field>)}
+        </div>
+        <div>
+          <span className="text-sm opacity-70">Dias de atendimento</span>
+          <div className="grid grid-cols-4 gap-1">
+            {WEEKDAYS.map((d, i) => <Btn key={d} kind={v.open_days!.includes(i) ? 'secondary' : 'ghost'} aria-pressed={v.open_days!.includes(i)}
+              onClick={() => setV({ ...v, open_days: v.open_days!.includes(i) ? v.open_days!.filter((x) => x !== i) : [...v.open_days!, i] })}>{d.slice(0, 3)}</Btn>)}
+          </div>
+        </div>
+      </>}
       <Alert text={act.error} />
       {ok && <p role="status" className="text-green-700">{ok}</p>}
       <Btn className="w-full" disabled={act.busy} onClick={() => act.run(async () => { await saveRow('settings', v, 1); await reload(); setOk('Salvo.'); })}>Salvar</Btn>

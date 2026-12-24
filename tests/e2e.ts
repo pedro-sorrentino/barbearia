@@ -95,6 +95,19 @@ await step('funcionário troca a senha e vê só o permitido', async () => {
   await more('Sair'); await login('ana@teste.com', 'provisoria1'); await newPassword('SenhaDaAna1'); await see('Novo agendamento'.replace('Novo agendamento', '+ Agendar'));
   await tab('Mais'); if (await btn(/Usuários|Relatórios|Personalização|Caixa/).count()) throw new Error('menu indevido');
 });
+await step('cliente agenda pelo link, sem login', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }); const c = await ctx.newPage(); c.setDefaultTimeout(8000);
+  c.on('pageerror', (e: Error) => errors.push(e.message));
+  await c.goto('http://localhost:5600/#agendar'); await c.getByLabel('Seu nome').fill('Marcos'); await c.getByLabel('Celular com DDD').fill('(11) 95555-4444');
+  await c.getByRole('button', { name: 'Carlos' }).click(); await c.getByRole('checkbox', { name: /Corte.*40,00/ }).check();
+  const day = await c.getByLabel('Dia').locator('option').nth(2).getAttribute('value'); await c.getByLabel('Dia').selectOption(day);
+  await c.getByRole('button', { name: '10:00', exact: true }).click(); await c.screenshot({ path: '/tmp/cliente.png', fullPage: true });
+  await c.getByRole('button', { name: 'Confirmar agendamento' }).click(); await c.getByText('Horário marcado!').waitFor();
+  await c.getByRole('button', { name: 'Marcar outro horário' }).click(); await c.getByRole('button', { name: '10:30', exact: true }).waitFor();
+  if (await c.getByRole('button', { name: '10:00', exact: true }).count()) throw new Error('horário ocupado continua aparecendo');
+  await ctx.close();
+  await tab('Agenda'); await field('Data').fill(day); await see(/pelo link \(Marcos\)/);
+});
 await step('sem internet: avisa e não confirma', async () => {
   await tab('Vendas'); await btn('Adicionar Pomada').click(); await page.context().setOffline(true); await btn('Finalizar venda').click(); await see(/NÃO foi confirmada/); await see(/Sem internet/); await page.context().setOffline(false);
 });

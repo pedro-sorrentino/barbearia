@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { configured, currentUser, list, setOnLogout, signIn, signOut } from './api';
 import { Agenda } from './agenda';
+import { Booking, ShareLink } from './booking';
 import { Cadastro } from './cadastros';
 import { Auditoria, Personalizar, Senha, Usuarios } from './config';
 import { Caixa, Relatorios } from './relatorios';
@@ -35,6 +36,10 @@ function Login({ settings, onDone }: { settings: Settings; onDone: () => void })
   );
 }
 
+// endereço terminado em #agendar abre a página do cliente
+const publicPage = location.hash === '#agendar';
+addEventListener('hashchange', () => location.reload());
+
 function Root() {
   const [settings, setSettings] = useState(DEFAULTS);
   const [me, setMe] = useState<Profile | null>(null);
@@ -48,7 +53,7 @@ function Root() {
     try {
       const [s] = await list<Settings>('settings');
       if (s) setSettings(s);
-      const user = currentUser();
+      const user = publicPage ? null : currentUser();
       if (user) {
         const [p] = await list<Profile>('profiles', `&id=eq.${user.id}`);
         if (!p?.active) { signOut(); setError('Este usuário não tem acesso ou foi desativado.'); } else setMe(p);
@@ -75,6 +80,7 @@ function Root() {
 
   if (!configured) return <p className="p-8">Falta configurar o endereço e a chave do Supabase. Veja o arquivo README.</p>;
   if (state === 'loading') return <p className="p-8 text-center">Carregando…</p>;
+  if (publicPage) return <Booking settings={settings} />;
   const banner = !online && <p role="alert" className="bg-red-700 text-white text-center p-2 text-sm">Sem internet. Nada será salvo até a conexão voltar.</p>;
   if (!me) return <>{banner}<div className="px-4"><Alert text={error} /></div><Login settings={settings} onDone={load} /></>;
 
@@ -110,6 +116,7 @@ function Root() {
         {current === 'mais' && (
           <div className="space-y-2">
             {allowed.slice(4).map(([id, label, , icon]) => <Btn key={id} kind="ghost" className="w-full text-left" onClick={() => setScreen(id)}>{icon} {label}</Btn>)}
+            {can('agenda') && <ShareLink />}
             <Btn kind="ghost" className="w-full text-left" onClick={() => setScreen('senha')}>🔒 Trocar minha senha</Btn>
             <Btn kind="ghost" className="w-full text-left" onClick={signOut}>🚪 Sair ({me.name})</Btn>
           </div>

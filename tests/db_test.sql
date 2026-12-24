@@ -69,3 +69,21 @@ select t_ok((select count(*) from clients)=0, 'desativado perde o acesso na hora
 set role anon;
 select t_ok((select count(*) from clients)=0 and (select count(*) from operations)=0, 'visitante não vê nada');
 select t_fail($$select sell('{"idem_key":"70000000-0000-0000-0000-000000000004"}')$$, 'permissão');
+
+-- ===== agendamento online =====
+reset role; update services set active=true; update barbers set active=true; set role anon;
+select set_config('request.jwt.claim.sub','',false);
+create temp table t_req as select jsonb_build_object('id','80000000-0000-0000-0000-000000000001','name','Visitante','phone','(11) 97777-1234',
+  'barber_id','10000000-0000-0000-0000-000000000001','service_ids',jsonb_build_array('30000000-0000-0000-0000-000000000001'),
+  'date', (select d::date from generate_series(current_date+2, current_date+9, interval '1 day') d where extract(dow from d) between 1 and 6 limit 1), 'time','10:00') r;
+select t_ok(free_slots(r) ? '10:00' and not free_slots(r) ? '12:00' and not free_slots(r) ? '18:45', 'horários livres respeitam intervalo e fechamento') from t_req;
+select book_online(r) from t_req;
+select book_online(r) from t_req;
+select t_ok(not free_slots(r) ? '10:00' and free_slots(r) ? '10:30', 'horário reservado some da lista') from t_req;
+select t_fail(format('select book_online(%L)', r || '{"id":"80000000-0000-0000-0000-000000000002","phone":"11966665555"}'), 'não está mais livre') from t_req;
+select book_online(r || '{"id":"80000000-0000-0000-0000-000000000003","time":"14:00"}') from t_req;
+select t_fail(format('select book_online(%L)', r || '{"id":"80000000-0000-0000-0000-000000000004","time":"15:00"}'), 'já tem 2') from t_req;
+select t_fail(format('select book_online(%L)', r || '{"phone":"999","id":"80000000-0000-0000-0000-000000000005"}'), 'DDD') from t_req;
+select t_ok((select count(*) from appointments)=0 and (select count(*) from clients)=0, 'visitante continua sem ler nada');
+reset role;
+select t_ok((select count(*) from appointments where online)=2, 'duas reservas, sem duplicar');
