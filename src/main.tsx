@@ -32,6 +32,7 @@ function Login({ settings, onDone }: { settings: Settings; onDone: () => void })
       <Field label="Senha"><input type="password" autoComplete="current-password" className={inputCls} value={password} onChange={(e) => setPassword(e.target.value)} required /></Field>
       <Alert text={act.error} />
       <Btn type="submit" className="w-full" disabled={act.busy}>{act.busy ? 'Entrando…' : 'Entrar'}</Btn>
+      <a href="#agendar" className="block py-2 text-center underline">Sou cliente: marcar horário</a>
     </form>
   );
 }

@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { METHODS, brl, cents } from './lib';
+import { METHODS, brl, cents, phone } from './lib';
 
 export type Profile = { id: string; name: string; email: string; is_admin: boolean; active: boolean; must_change_password: boolean; permissions: string[] };
 export type Settings = { name: string; logo_url: string | null; primary_color: string; secondary_color: string; theme: string;
@@ -39,6 +39,8 @@ export function Btn({ kind = 'primary', className = '', ...p }: React.ButtonHTML
   return <button type="button" {...p} className={`min-h-11 rounded-xl px-4 font-semibold active:scale-95 disabled:opacity-40 ${styles[kind]} ${className}`} />;
 }
 export const inputCls = 'w-full min-h-11 rounded-xl border border-black/15 dark:border-white/20 bg-white dark:bg-neutral-800 px-3 text-base';
+export const PhoneInput = ({ value, onChange, ...p }: { value: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) =>
+  <input {...p} className={inputCls} type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="(22) 998346850" value={phone(value)} onChange={(e) => onChange(phone(e.target.value))} />;
 export const Field = ({ label, children }: { label: string; children: React.ReactElement<any> }) =>
   <label className="block space-y-1"><span className="text-sm opacity-70">{label}</span>{React.cloneElement(children, { 'aria-label': label })}</label>;
 export const Card = ({ className = '', ...p }: React.HTMLAttributes<HTMLDivElement>) =>

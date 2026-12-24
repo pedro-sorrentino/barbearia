@@ -2,6 +2,11 @@
 export const METHODS: Record<string, string> = { pix: 'PIX', dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', outro: 'Outro' };
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 export const cents = (v: any) => Math.round(Number(String(v ?? '').replace(',', '.')) * 100) || 0;
+/** (22) 998346850 — o parênteses aparece enquanto o DDD é digitado. */
+export const phone = (v: string | null | undefined) => {
+  const d = String(v ?? '').replace(/\D/g, '').slice(0, 11);
+  return !d ? '' : d.length <= 2 ? `(${d}` : `(${d.slice(0, 2)}) ${d.slice(2)}`;
+};
 export const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 const pad = (n: number) => String(n).padStart(2, '0');

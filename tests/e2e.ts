@@ -108,6 +108,29 @@ await step('cliente agenda pelo link, sem login', async () => {
   await ctx.close();
   await tab('Agenda'); await field('Data').fill(day); await see(/pelo link \(Marcos\)/);
 });
+await step('telefone ganha parênteses ao digitar', async () => {
+  await tab('Mais'); await more('Sair'); await login('dono@teste.com', 'NovaSenha#1'); await tab('Clientes'); await btn('+ Novo').click();
+  const f = field('Celular'); await f.pressSequentially('22'); if (await f.inputValue() !== '(22') throw new Error(await f.inputValue());
+  await f.pressSequentially('998346850'); if (await f.inputValue() !== '(22) 998346850') throw new Error(await f.inputValue());
+  for (let i = 0; i < 11; i++) await f.press('Backspace'); if (await f.inputValue() !== '') throw new Error('não apaga: ' + await f.inputValue()); await btn('Fechar').click();
+});
+await step('conta do cliente, sem preferência, cancelar libera o horário', async () => {
+  await btn('Fechar').waitFor({ state: 'detached' }); await more('Barbeiros'); await btn('+ Novo').click(); await field('Nome').fill('Bruno'); await save();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }); const c = await ctx.newPage(); c.setDefaultTimeout(8000);
+  c.on('pageerror', (e: Error) => errors.push(e.message)); c.on('dialog', (d: any) => d.accept());
+  const b = (n: string) => c.getByRole('button', { name: n, exact: true }); const l = (n: string) => c.getByLabel(n, { exact: true });
+  await c.goto('http://localhost:5600/#agendar'); await b('Criar conta').click(); await l('Nome').fill('Lia'); await l('Celular').pressSequentially('22998346850');
+  await l('E-mail').fill('lia@teste.com'); await l('Senha (4 ou mais)').fill('1234'); await b('Criar minha conta').click(); await c.getByText('Olá,').waitFor();
+  await b('Sair').click(); await b('Já tenho conta').click(); await l('E-mail').fill('lia@teste.com'); await l('Senha (4 ou mais)').fill('9999'); await b('Entrar').click(); await c.getByText('E-mail ou senha incorretos').waitFor();
+  await l('Senha (4 ou mais)').fill('1234'); await b('Entrar').click(); await c.getByText('Olá,').waitFor();
+  await b('Sem preferência').click(); await c.getByRole('checkbox', { name: /Corte/ }).check();
+  const day = await l('Dia').locator('option').nth(2).getAttribute('value'); await l('Dia').selectOption(day);
+  await b('10:00').click(); await b('Confirmar agendamento').click(); await c.getByText('Horário marcado!').waitFor(); await c.getByText('Meus horários').waitFor();
+  await c.screenshot({ path: '/tmp/conta.png', fullPage: true });
+  await c.reload(); await c.getByText('Meus horários').waitFor(); await b('Cancelar').click(); await c.getByText('Meus horários').waitFor({ state: 'detached' });
+  await b('Sem preferência').click(); await c.getByRole('checkbox', { name: /Corte/ }).check(); await l('Dia').selectOption(day); await b('10:00').waitFor();
+  await ctx.close();
+});
 await step('sem internet: avisa e não confirma', async () => {
   await tab('Vendas'); await btn('Adicionar Pomada').click(); await page.context().setOffline(true); await btn('Finalizar venda').click(); await see(/NÃO foi confirmada/); await see(/Sem internet/); await page.context().setOffline(false);
 });

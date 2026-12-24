@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { list, rpc, saveRow } from './api';
-import { addDays, brl, cents, day, range, time, weekStart, WEEKDAYS } from './lib';
-import { Alert, Btn, Card, Empty, Field, Modal, Pay, Payments, inputCls, paymentsBody, paymentsOk, useAction, useApp, useLoad } from './ui';
+import { addDays, brl, cents, day, phone, range, time, weekStart, WEEKDAYS } from './lib';
+import { Alert, Btn, Card, Empty, Field, Modal, Pay, Payments, PhoneInput, inputCls, paymentsBody, paymentsOk, useAction, useApp, useLoad } from './ui';
 
 export const STATUS: Record<string, string> = { agendado: 'Agendado', confirmado: 'Confirmado', em_atendimento: 'Em atendimento', concluido: 'Concluído', cancelado: 'Cancelado', nao_compareceu: 'Não compareceu' };
 const closed = (s: string) => ['concluido', 'cancelado', 'nao_compareceu'].includes(s);
@@ -35,7 +35,7 @@ export function Agenda() {
       <Card className={`border-l-4 ${a.status === 'concluido' ? 'border-green-600' : closed(a.status) ? 'border-neutral-400 opacity-60' : 'border-primary'}`}>
         <div className="flex justify-between font-semibold"><span>{time(a.starts_at)}–{time(a.ends_at)} · {a.client}</span><span>{brl(Number(a.total))}</span></div>
         <div className="text-sm opacity-70">{a.barber} · {a.items?.map((i: any) => i.name).join(', ')}</div>
-        <div className="text-sm font-medium text-secondary dark:text-blue-300">{STATUS[a.status]}{a.walk_in && ' · encaixe'}{a.online && ` · pelo link (${a.created_name})`}</div>
+        <div className="text-sm font-medium text-secondary dark:text-blue-300">{STATUS[a.status]}{a.walk_in && ' · encaixe'}{a.online && ` · pelo link (${a.created_name})`}{a.canceled_by_client && ' · cancelado pelo cliente'}</div>
       </Card>
     </button>
   );
@@ -99,7 +99,7 @@ function Detail({ a, onClose, edit, finish }: { a: any; onClose: () => void; edi
     <Modal title={a.client} onClose={onClose}>
       <Card>
         <p>{new Date(a.starts_at).toLocaleDateString('pt-BR')} · {time(a.starts_at)}–{time(a.ends_at)} · {a.barber}</p>
-        <p>{a.phone}</p>
+        <p>{phone(a.phone)}</p>
         {a.online && <p className="text-sm">Marcado pelo link. Nome informado: {a.created_name}</p>}
         {a.items?.map((i: any, n: number) => <p key={n} className="flex justify-between"><span>{i.name}</span><span>{brl(Number(i.price))}</span></p>)}
         <p className="mt-2 flex justify-between font-bold"><span>{STATUS[a.status]}</span><span>{brl(Number(a.total))}</span></p>
@@ -184,13 +184,13 @@ function Form({ a, walkIn, day: current, date: d0, time: t0, barbers, services, 
       <Field label="Buscar cliente"><input className={inputCls} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nome ou celular" /></Field>
       <Field label="Cliente">
         <select className={inputCls} value={client} onChange={(e) => { setClient(e.target.value); const c = clients.data?.find((x) => x.id === e.target.value); if (!barber && c?.preferred_barber_id) setBarber(c.preferred_barber_id); }}>
-          <option value="">Selecione…</option>{options.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}
+          <option value="">Selecione…</option>{options.map((c) => <option key={c.id} value={c.id}>{c.name} · {phone(c.phone)}</option>)}
         </select>
       </Field>
       {quick ? (
         <Card className="space-y-2">
           <Field label="Nome do novo cliente"><input className={inputCls} value={quick.name} onChange={(e) => setQuick({ ...quick, name: e.target.value })} /></Field>
-          <Field label="Celular"><input className={inputCls} type="tel" value={quick.phone} onChange={(e) => setQuick({ ...quick, phone: e.target.value })} /></Field>
+          <Field label="Celular"><PhoneInput value={quick.phone} onChange={(x) => setQuick({ ...quick, phone: x })} /></Field>
           <Btn disabled={act.busy} onClick={addClient}>Salvar cliente</Btn>
         </Card>
       ) : <Btn kind="ghost" onClick={() => setQuick({ name: search, phone: '' })}>+ Cliente rápido</Btn>}

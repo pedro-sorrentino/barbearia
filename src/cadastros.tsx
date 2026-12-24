@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import { list, rpc, saveRow, upload } from './api';
-import { brl, cents, dateTime } from './lib';
-import { Alert, Btn, Card, Empty, Field, Modal, inputCls, useAction, useApp, useLoad } from './ui';
+import { brl, cents, dateTime, phone } from './lib';
+import { Alert, Btn, Card, Empty, Field, Modal, inputCls, PhoneInput, useAction, useApp, useLoad } from './ui';
 
 type F = { key: string; label: string; type?: 'money' | 'int' | 'tel' | 'photo' | 'barber'; required?: boolean };
 type Def = { title: string; table: string; label: string; fields: F[]; sub: (r: any) => string };
 
 export const DEFS: Record<string, Def> = {
-  barbeiros: { title: 'Barbeiros', table: 'barbers', label: 'name', sub: (r) => r.phone ?? '', fields: [
+  barbeiros: { title: 'Barbeiros', table: 'barbers', label: 'name', sub: (r) => phone(r.phone), fields: [
     { key: 'name', label: 'Nome', required: true }, { key: 'phone', label: 'Telefone', type: 'tel' }, { key: 'photo_url', label: 'Foto', type: 'photo' }] },
-  clientes: { title: 'Clientes', table: 'clients', label: 'name', sub: (r) => r.phone, fields: [
+  clientes: { title: 'Clientes', table: 'clients', label: 'name', sub: (r) => phone(r.phone), fields: [
     { key: 'name', label: 'Nome', required: true }, { key: 'phone', label: 'Celular', type: 'tel', required: true }, { key: 'preferred_barber_id', label: 'Barbeiro preferido', type: 'barber' }] },
   servicos: { title: 'Serviços', table: 'services', label: 'name', sub: (r) => `${brl(Number(r.price))} · ${r.duration_min} min`, fields: [
     { key: 'name', label: 'Nome', required: true }, { key: 'description', label: 'Descrição' }, { key: 'price', label: 'Preço (R$)', type: 'money', required: true }, { key: 'duration_min', label: 'Duração (minutos)', type: 'int', required: true }] },
@@ -26,7 +26,8 @@ export function Cadastro({ id }: { id: string }) {
   const [history, setHistory] = useState<any>(null);
   const rows = useLoad(() => list(def.table, `&order=${def.label}`), [def.table]);
   const q = search.toLowerCase();
-  const shown = (rows.data ?? []).filter((r) => r.active !== inactive && `${r[def.label]} ${r.phone ?? ''} ${r.code ?? ''}`.toLowerCase().includes(q));
+  const digits = /^[\d\s()-]+$/.test(q) ? q.replace(/\D/g, '') : '';
+  const shown = (rows.data ?? []).filter((r) => r.active !== inactive && (`${r[def.label]} ${r.phone ?? ''} ${r.code ?? ''}`.toLowerCase().includes(q) || (!!digits && String(r.phone ?? '').replace(/\D/g, '').includes(digits))));
   return (
     <div className="space-y-3">
       <input aria-label="Pesquisar" className={inputCls} placeholder="Pesquisar" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -77,8 +78,10 @@ function Edit({ def, row, onClose }: { def: Def; row: any; onClose: () => void }
             </select>
           ) : f.type === 'photo' ? (
             <input type="file" accept="image/*" className={inputCls} onChange={(e) => { const file = e.target.files?.[0]; if (file) act.run(async () => { const url = await upload(file); setV((o) => ({ ...o, [f.key]: url })); }); }} />
+          ) : f.type === 'tel' ? (
+            <PhoneInput value={v[f.key]} onChange={(x) => setV({ ...v, [f.key]: x })} />
           ) : (
-            <input className={inputCls} value={v[f.key]} type={f.type === 'tel' ? 'tel' : 'text'} inputMode={f.type === 'money' ? 'decimal' : f.type === 'int' ? 'numeric' : undefined}
+            <input className={inputCls} value={v[f.key]} type="text" inputMode={f.type === 'money' ? 'decimal' : f.type === 'int' ? 'numeric' : undefined}
               onChange={(e) => setV({ ...v, [f.key]: e.target.value })} />
           )}
         </Field>
@@ -93,9 +96,17 @@ function Edit({ def, row, onClose }: { def: Def; row: any; onClose: () => void }
 
 function History({ client, onClose }: { client: any; onClose: () => void }) {
   const h = useLoad(() => rpc<any[]>('client_history', { client_id: client.id }), [client.id]);
+  const act = useAction();
+  const [ok, setOk] = useState('');
+  const reset = () => {
+    const password = prompt('Nova senha do login deste cliente (4 caracteres ou mais):');
+    if (password) act.run(async () => { const emails = await rpc<string[]>('reset_client_password', { client_id: client.id, password }); setOk(`Senha redefinida para ${emails.join(', ')}.`); });
+  };
   return (
     <Modal title={client.name} onClose={onClose}>
-      <Alert text={h.error} />
+      <Btn kind="ghost" disabled={act.busy} onClick={reset}>Redefinir senha do login do cliente</Btn>
+      {ok && <p role="status" className="text-green-700 break-all">{ok}</p>}
+      <Alert text={h.error || act.error} />
       {h.data?.map((x, i) => <Card key={i}><div className="flex justify-between"><span>{dateTime(x.at)}</span><b>{brl(Number(x.total))}</b></div><div className="text-sm opacity-70">{x.items}{x.total < 0 && ' (estorno)'}</div></Card>)}
       {h.data && !h.data.length && <Empty>Sem atendimentos ou compras.</Empty>}
     </Modal>
