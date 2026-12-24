@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { publicRpc } from './api';
 import { WEEKDAYS, addDays, brl, phone as formatPhone } from './lib';
-import { Alert, Btn, Card, Field, PhoneInput, Settings, inputCls, useAction, useLoad } from './ui';
+import { Alert, Btn, Card, Field, Modal, PhoneInput, Settings, inputCls, useAction, useLoad } from './ui';
 
 export const bookingUrl = () => `${location.origin}${location.pathname}#agendar`;
 
@@ -30,7 +30,7 @@ function Account({ onLogin, ids, name: n0, phone: p0 }: { onLogin: (c: Client) =
   const [mode, setMode] = useState<'' | 'login' | 'signup'>('');
   const [v, setV] = useState({ name: '', phone: '', email: '', password: '' });
   const act = useAction();
-  const open = (m: 'login' | 'signup') => { setMode(mode === m ? '' : m); act.setError(''); setV((o) => ({ ...o, name: o.name || n0, phone: o.phone || p0 })); };
+  const open = (m: 'login' | 'signup') => { setMode(m); act.setError(''); setV((o) => ({ ...o, name: o.name || n0, phone: o.phone || p0 })); };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     act.run(async () => {
@@ -42,10 +42,11 @@ function Account({ onLogin, ids, name: n0, phone: p0 }: { onLogin: (c: Client) =
   return (
     <Card className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
-        <Btn kind={mode === 'login' ? 'secondary' : 'ghost'} onClick={() => open('login')}>Já tenho conta</Btn>
-        <Btn kind={mode === 'signup' ? 'secondary' : 'ghost'} onClick={() => open('signup')}>Criar conta</Btn>
+        <Btn kind="ghost" onClick={() => open('login')}>Já tenho conta</Btn>
+        <Btn kind="ghost" onClick={() => open('signup')}>Criar conta</Btn>
       </div>
       {mode && (
+        <Modal title={mode === 'login' ? 'Entrar na minha conta' : 'Criar minha conta'} onClose={() => setMode('')}>
         <form onSubmit={submit} className="space-y-3">
           {mode === 'signup' && <>
             <Field label="Nome"><input className={inputCls} autoComplete="name" maxLength={60} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
@@ -57,6 +58,7 @@ function Account({ onLogin, ids, name: n0, phone: p0 }: { onLogin: (c: Client) =
           <Btn type="submit" className="w-full" disabled={act.busy}>{mode === 'login' ? 'Entrar' : 'Criar minha conta'}</Btn>
           {mode === 'login' && <p className="text-sm opacity-70">Esqueceu a senha? Peça uma nova na barbearia.</p>}
         </form>
+        </Modal>
       )}
     </Card>
   );

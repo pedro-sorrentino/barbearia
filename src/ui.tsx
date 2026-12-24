@@ -40,7 +40,7 @@ export function Btn({ kind = 'primary', className = '', ...p }: React.ButtonHTML
 }
 export const inputCls = 'w-full min-h-11 rounded-xl border border-black/15 dark:border-white/20 bg-white dark:bg-neutral-800 px-3 text-base';
 export const PhoneInput = ({ value, onChange, ...p }: { value: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) =>
-  <input {...p} className={inputCls} type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="(22) 998346850" value={phone(value)} onChange={(e) => onChange(phone(e.target.value))} />;
+  <input {...p} className={inputCls} type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="(00) 00000-0000" value={phone(value)} onChange={(e) => onChange(phone(e.target.value))} />;
 export const Field = ({ label, children }: { label: string; children: React.ReactElement<any> }) =>
   <label className="block space-y-1"><span className="text-sm opacity-70">{label}</span>{React.cloneElement(children, { 'aria-label': label })}</label>;
 export const Card = ({ className = '', ...p }: React.HTMLAttributes<HTMLDivElement>) =>

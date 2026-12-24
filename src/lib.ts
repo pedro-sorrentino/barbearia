@@ -2,10 +2,12 @@
 export const METHODS: Record<string, string> = { pix: 'PIX', dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', outro: 'Outro' };
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 export const cents = (v: any) => Math.round(Number(String(v ?? '').replace(',', '.')) * 100) || 0;
-/** (22) 998346850 — o parênteses aparece enquanto o DDD é digitado. */
+/** (00) 00000-0000 — parênteses e traço aparecem durante a digitação. */
 export const phone = (v: string | null | undefined) => {
   const d = String(v ?? '').replace(/\D/g, '').slice(0, 11);
-  return !d ? '' : d.length <= 2 ? `(${d}` : `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 2) return d && `(${d}`;
+  const rest = d.slice(2), cut = rest[0] === '9' ? 5 : 4; // celular ou fixo
+  return `(${d.slice(0, 2)}) ${rest.slice(0, cut)}${rest.length > cut ? '-' + rest.slice(cut) : ''}`;
 };
 export const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 

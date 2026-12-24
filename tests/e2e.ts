@@ -111,7 +111,7 @@ await step('cliente agenda pelo link, sem login', async () => {
 await step('telefone ganha parênteses ao digitar', async () => {
   await tab('Mais'); await more('Sair'); await login('dono@teste.com', 'NovaSenha#1'); await tab('Clientes'); await btn('+ Novo').click();
   const f = field('Celular'); await f.pressSequentially('22'); if (await f.inputValue() !== '(22') throw new Error(await f.inputValue());
-  await f.pressSequentially('998346850'); if (await f.inputValue() !== '(22) 998346850') throw new Error(await f.inputValue());
+  await f.pressSequentially('998346850'); if (await f.inputValue() !== '(22) 99834-6850') throw new Error(await f.inputValue());
   for (let i = 0; i < 11; i++) await f.press('Backspace'); if (await f.inputValue() !== '') throw new Error('não apaga: ' + await f.inputValue()); await btn('Fechar').click();
 });
 await step('conta do cliente, sem preferência, cancelar libera o horário', async () => {
@@ -119,7 +119,9 @@ await step('conta do cliente, sem preferência, cancelar libera o horário', asy
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }); const c = await ctx.newPage(); c.setDefaultTimeout(8000);
   c.on('pageerror', (e: Error) => errors.push(e.message)); c.on('dialog', (d: any) => d.accept());
   const b = (n: string) => c.getByRole('button', { name: n, exact: true }); const l = (n: string) => c.getByLabel(n, { exact: true });
-  await c.goto('http://localhost:5600/#agendar'); await b('Criar conta').click(); await l('Nome').fill('Lia'); await l('Celular').pressSequentially('22998346850');
+  await c.goto('http://localhost:5600/#agendar'); await b('Criar conta').click(); await c.getByRole('dialog').waitFor();
+  if (await l('Celular').getAttribute('placeholder') !== '(00) 00000-0000') throw new Error('exemplo errado');
+  await c.screenshot({ path: '/tmp/janela.png' }); await l('Nome').fill('Lia'); await l('Celular').pressSequentially('22998346850');
   await l('E-mail').fill('lia@teste.com'); await l('Senha (4 ou mais)').fill('1234'); await b('Criar minha conta').click(); await c.getByText('Olá,').waitFor();
   await b('Sair').click(); await b('Já tenho conta').click(); await l('E-mail').fill('lia@teste.com'); await l('Senha (4 ou mais)').fill('9999'); await b('Entrar').click(); await c.getByText('E-mail ou senha incorretos').waitFor();
   await l('Senha (4 ou mais)').fill('1234'); await b('Entrar').click(); await c.getByText('Olá,').waitFor();
