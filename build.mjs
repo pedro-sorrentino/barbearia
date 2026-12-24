@@ -8,7 +8,9 @@ import path from 'node:path';
 
 const require = createRequire(import.meta.url);
 const env = { ...(await readFile('.env', 'utf8').then((t) => Object.fromEntries(t.split('\n').filter((l) => /^\w+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]))).catch(() => ({}))), ...process.env };
-const url = env.SUPABASE_URL ?? '', key = env.SUPABASE_ANON_KEY ?? '';
+// aceita o endereço colado com "/rest/v1/" no final: só o domínio é usado
+const raw = (env.SUPABASE_URL ?? '').trim(), key = (env.SUPABASE_ANON_KEY ?? '').trim();
+const url = raw && new URL(raw).origin;
 if (env.CI && (!url || !key)) throw new Error('Configure as variáveis SUPABASE_URL e SUPABASE_ANON_KEY no GitHub (veja o README).');
 if (key.startsWith('sb_secret_') || (key.split('.')[1] && Buffer.from(key.split('.')[1], 'base64').toString().includes('service_role')))
   throw new Error('Você colocou a chave SECRETA. Use a chave pública (publishable ou anon).');
